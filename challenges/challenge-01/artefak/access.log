@@ -1,0 +1,7 @@
+192.168.10.5 - - [12/Mar/2026:08:11:02 +0700] "GET /index.html HTTP/1.1" 200 532 "-" "Mozilla/5.0"
+192.168.10.5 - - [12/Mar/2026:08:11:05 +0700] "GET /assets/style.css HTTP/1.1" 200 2041 "http://intranet.local/" "Mozilla/5.0"
+192.168.10.8 - - [12/Mar/2026:08:12:44 +0700] "POST /login HTTP/1.1" 401 321 "-" "Mozilla/5.0"
+192.168.10.8 - - [12/Mar/2026:08:12:51 +0700] "POST /login HTTP/1.1" 401 321 "-" "Mozilla/5.0"
+10.0.0.77   - - [12/Mar/2026:08:13:10 +0700] "GET /admin.php?debug=TEtTe2I0czNfNjRfZDFfbDBnXzF0dV9wM250MW5nfQ== HTTP/1.1" 200 88 "-" "curl/8.5.0"
+192.168.10.8 - - [12/Mar/2026:08:13:20 +0700] "POST /login HTTP/1.1" 200 512 "-" "Mozilla/5.0"
+192.168.10.5 - - [12/Mar/2026:08:14:01 +0700] "GET /dashboard HTTP/1.1" 200 1832 "-" "Mozilla/5.0"

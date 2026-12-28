@@ -1,0 +1,6 @@
+=== Demo flagfinder ===
+Plain      : LKS{ini_flag_plain}
+Base64     : RkxBR3tiYXNlNjRfZGVtb30=
+Hex        : 4354467b6865785f64656d6f7d
+ROT13      : YXF{ebg13_qrzb}
+URL        : LKS%7Burl_encoded_demo%7D

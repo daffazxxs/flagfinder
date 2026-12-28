@@ -1,0 +1,4 @@
+Catatan:
+- Ada akses aneh dari IP 10.0.0.77 pagi ini.
+- Cek log web server.
+- Pastikan endpoint debug tidak aktif di production.

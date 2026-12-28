@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flagfinder"
+version = "1.0.0"
+description = "CTF/LKS flag scanner for files, folders, archives, and binaries"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "flagfinder contributors"}]
+dependencies = []
+
+[project.optional-dependencies]
+full = ["pypdf>=4.0.0", "Pillow>=10.0.0"]
+
+[project.scripts]
+flagfinder = "flagfinder.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["flagfinder*"]
