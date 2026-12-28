@@ -2,7 +2,7 @@
 
 Tool Python untuk membantu mencari **flag CTF/LKS** di dalam file, folder, arsip, dan file biner.
 
-Dibuat untuk persiapan LKS Cyber Security — fokus ke alur kerja forensik/CTF yang cepat dan rapi.
+Dibuat untuk persiapan **LKS Cyber Security** dan juga bisa dipakai untuk **Capture The Flag (CTF)** — fokus ke alur kerja forensik/CTF yang cepat dan rapi.
 
 > Dokumentasi lengkap: lihat [DOKUMENTASI.md](DOKUMENTASI.md).
 

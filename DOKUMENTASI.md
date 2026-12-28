@@ -2,6 +2,8 @@
 
 Dokumentasi penggunaan **flagfinder v1.0.0** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
 
+Tool ini bisa dipakai untuk **LKS Cyber Security** maupun **Capture The Flag (CTF)** (jeopardy, latihan, dan kompetisi).
+
 > Gunakan hanya untuk CTF, lab, latihan, atau sistem yang memang Anda miliki / punya izin tertulis untuk diuji.
 
 ---
@@ -15,6 +17,10 @@ Dokumentasi penggunaan **flagfinder v1.0.0** — tool Python untuk membantu menc
 - mencoba mendecode data yang ter-encode,
 - mencocokkan hasilnya dengan pola flag,
 - menampilkan temuan beserta sumber/konteksnya.
+
+Cocok untuk:
+- **LKS Cyber Security** (forensik, web log, file artefak, dll.)
+- **Capture The Flag / CTF** (jeopardy: forensik, misc, crypto ringan, reverse dasar, web artefak, pcap, dll.)
 
 Tool ini bersifat **pembantu triase** (heuristik), bukan pengganti analisis manual.
 
@@ -323,7 +329,7 @@ Field penting pada `matches`:
 
 ---
 
-## 11. Contoh Skenario LKS
+## 11. Contoh Skenario LKS / CTF
 
 ### 1) Log/web request berisi Base64
 
