@@ -1,6 +1,6 @@
 # Dokumentasi flagfinder
 
-Dokumentasi penggunaan **flagfinder v1.0.0** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
+Dokumentasi penggunaan **flagfinder v1.1.0** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
 
 Tool ini bisa dipakai untuk **LKS Cyber Security** maupun **Capture The Flag (CTF)** (jeopardy, latihan, dan kompetisi).
 
@@ -220,10 +220,12 @@ Decode yang didukung:
 
 - Base64 / Base64 URL-safe
 - Base32
+- Base58
 - Base85 / Ascii85
 - Hex (termasuk variasi dengan spasi/pemisah/`0x`)
 - URL encoding (`%xx`, `+`)
 - ROT13
+- ROT47
 - Caesar brute force (semua shift, hasil yang mirip flag)
 - Atbash
 - XOR single-byte (bruteforce key 0x01-0xff untuk token hex/base64, hasil yang mirip flag)
@@ -298,7 +300,7 @@ Struktur JSON:
 ```json
 {
   "tool": "flagfinder",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "stats": {
     "target": "./challenge",
     "files_scanned": 3,

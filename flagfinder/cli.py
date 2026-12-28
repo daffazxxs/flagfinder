@@ -34,7 +34,7 @@ def build_parser():
         description=(
             "Cari flag CTF/LKS di file, folder, arsip, biner, dokumen Office, SQLite, dan PCAP. "
             "Cocok untuk lomba LKS Cyber Security maupun Capture The Flag (CTF). "
-            "Mendukung pola custom, decode berlapis (base64/hex/rot13/url/caesar/xor/dsb), "
+            "Mendukung pola custom, decode berlapis (base64/base58/hex/rot13/rot47/url/caesar/xor/dsb), "
             "scan arsip, metadata gambar, dan strings UTF-16."
         ),
     )

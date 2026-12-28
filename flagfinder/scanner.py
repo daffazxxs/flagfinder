@@ -136,7 +136,7 @@ def _scan_decoded_text(decoded, enc_name, patterns, source, file_path, add_fn, t
     # Layered decode (mis. base64 -> url-encoded flag, atau base64 -> base64).
     # Jangan lanjutkan layering dari hasil brute-force (caesar/atbash/xor/rot13)
     # karena menghasilkan kombinasi noise.
-    brute = ("caesar", "atbash", "xor(", "rot13", "reverse")
+    brute = ("caesar", "atbash", "xor(", "rot13", "rot47", "reverse")
     is_bruteforce = any(enc_name.startswith(b) or enc_name.endswith(b) or f">{b}" in enc_name for b in brute)
     if depth < max_depth and not is_bruteforce:
         for next_name, next_decoded in decode_candidates(decoded):
@@ -269,6 +269,19 @@ def scan_target(
                     for match in _find_in_text(at, rot_patterns, source, path_str, encoding="atbash"):
                         _add(match)
 
+                # ROT47 full-text (umum di CTF)
+                r47_chars = []
+                for c in text:
+                    o = ord(c)
+                    if 33 <= o <= 126:
+                        r47_chars.append(chr(33 + ((o - 33 + 47) % 94)))
+                    else:
+                        r47_chars.append(c)
+                r47 = "".join(r47_chars)
+                if r47 != text:
+                    for match in _find_in_text(r47, rot_patterns, source, path_str, encoding="rot47"):
+                        _add(match)
+
             for token in _interesting_tokens(text):
                 for enc_name, decoded in decode_candidates(token):
                     _scan_decoded_text(
@@ -375,6 +388,52 @@ def scan_bytes(
             rot = _codecs.decode(text, "rot_13")
             if rot != text:
                 for match in _find_in_text(rot, rot_patterns, source, source_name, encoding="rot13"):
+                    _add(match)
+
+            # Caesar brute force full-text
+            if len(text) <= 50000:
+                for shift in range(1, 26):
+                    if shift == 13:
+                        continue
+                    out_chars = []
+                    for c in text:
+                        o = ord(c)
+                        if 65 <= o <= 90:
+                            out_chars.append(chr(65 + ((o - 65 - shift) % 26)))
+                        elif 97 <= o <= 122:
+                            out_chars.append(chr(97 + ((o - 97 - shift) % 26)))
+                        else:
+                            out_chars.append(c)
+                    shifted = "".join(out_chars)
+                    for match in _find_in_text(shifted, rot_patterns, source, source_name, encoding=f"caesar-{shift}"):
+                        _add(match)
+
+            # Atbash full-text
+            at_chars = []
+            for c in text:
+                o = ord(c)
+                if 65 <= o <= 90:
+                    at_chars.append(chr(65 + (25 - (o - 65))))
+                elif 97 <= o <= 122:
+                    at_chars.append(chr(97 + (25 - (o - 97))))
+                else:
+                    at_chars.append(c)
+            at = "".join(at_chars)
+            if at != text:
+                for match in _find_in_text(at, rot_patterns, source, source_name, encoding="atbash"):
+                    _add(match)
+
+            # ROT47 full-text (umum di CTF)
+            r47_chars = []
+            for c in text:
+                o = ord(c)
+                if 33 <= o <= 126:
+                    r47_chars.append(chr(33 + ((o - 33 + 47) % 94)))
+                else:
+                    r47_chars.append(c)
+            r47 = "".join(r47_chars)
+            if r47 != text:
+                for match in _find_in_text(r47, rot_patterns, source, source_name, encoding="rot47"):
                     _add(match)
             if len(text) <= 50000:
                 for shift in range(1, 26):

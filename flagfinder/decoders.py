@@ -160,6 +160,54 @@ def decode_atbash(token: str) -> str | None:
     return None
 
 
+def decode_rot47(token: str) -> str | None:
+    # ROT47 bekerja pada karakter ASCII printable 33-126.
+    if not any(33 <= ord(c) <= 126 for c in token):
+        return None
+    out = []
+    for c in token:
+        o = ord(c)
+        if 33 <= o <= 126:
+            out.append(chr(33 + ((o - 33 + 47) % 94)))
+        else:
+            out.append(c)
+    out = "".join(out)
+    if out != token and _looks_like_flag(out):
+        return out
+    return None
+
+
+_ALPHABET_B58 = b"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+_B58_INDEX = {c: i for i, c in enumerate(_ALPHABET_B58)}
+
+
+def decode_base58(token: str) -> str | None:
+    s = token.strip()
+    if len(s) < 8 or len(s) > MAX_TOKEN_LEN:
+        return None
+    if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]+", s):
+        return None
+    # hindari false positive dari kata biasa
+    if not any(c in s for c in "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkm"):
+        return None
+    try:
+        num = 0
+        for ch in s.encode("ascii"):
+            num = num * 58 + _B58_INDEX[ch]
+        # konversi ke bytes
+        if num == 0:
+            raw = b"\x00"
+        else:
+            raw = num.to_bytes((num.bit_length() + 7) // 8, "big")
+        # leading '1' = leading zero byte
+        n_pad = len(s) - len(s.lstrip("1"))
+        raw = (b"\x00" * n_pad) + raw
+        out = _safe_decode_bytes(raw)
+        return out if out and out != token else None
+    except Exception:
+        return None
+
+
 def decode_reverse(token: str) -> str | None:
     out = token[::-1]
     if out == token:
@@ -232,10 +280,12 @@ def decode_xor_single_byte(token: str):
 DECODERS = [
     ("base64", decode_base64),
     ("base32", decode_base32),
+    ("base58", decode_base58),
     ("base85", decode_base85),
     ("hex", decode_hex),
     ("url", decode_url),
     ("rot13", decode_rot13),
+    ("rot47", decode_rot47),
     ("atbash", decode_atbash),
     ("reverse", decode_reverse),
     ("binary", decode_binary),

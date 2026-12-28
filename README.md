@@ -21,7 +21,7 @@ Dibuat untuk persiapan **LKS Cyber Security** dan juga bisa dipakai untuk **Capt
   - PCAP (`.pcap`) — ekstrak payload/string paket (PCAPNG tetap lewat strings),
   - teks PDF (jika `pypdf` terpasang),
   - metadata/EXIF gambar (jika `Pillow` terpasang).
-- Decode otomatis (berlapis, default depth 2): **Base64, Base32, Base85, Hex, URL encoding, ROT13, Caesar (bruteforce), Atbash, XOR single-byte, reverse, binary**.
+- Decode otomatis (berlapis, default depth 2): **Base64, Base32, Base58, Base85, Hex, URL encoding, ROT13, ROT47, Caesar (bruteforce), Atbash, XOR single-byte, reverse, binary**.
 - Output terminal berwarna + ringkasan.
 - Ekspor hasil ke **JSON** (`--json`) untuk dokumentasi/laporan.
 - Filter ekstensi, batas ukuran file, opsi skip file tersembunyi.
