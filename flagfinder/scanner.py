@@ -144,6 +144,118 @@ def _interesting_tokens(text: str, max_tokens: int = MAX_DECODE_TOKENS_PER_CHUNK
                 return
 
 
+def _hinted_xor_b64(text: str, patterns, source: str, file_path: str, add_fn):
+    """Cari hint CTF seperti X-Enc: xor-5a-b64 dan coba decode token berlabel/terdekat."""
+    # cari key xor dari hint
+    key = None
+    m = re.search(r'xor[- _]?([0-9a-fA-F]{2})[- _]?b64|b64[- _]?xor[- _]?([0-9a-fA-F]{2})|xor[^0-9a-fA-F]{0,6}0x([0-9a-fA-F]{1,2})', text, re.IGNORECASE)
+    if m:
+        h = m.group(1) or m.group(2) or m.group(3)
+        try:
+            key = int(h, 16)
+        except Exception:
+            key = None
+    if key is None:
+        # coba hint desimal
+        m = re.search(r'xor[^0-9]{0,6}(\d{1,3})', text, re.IGNORECASE)
+        if m:
+            try:
+                k = int(m.group(1))
+                if 0 < k < 256:
+                    key = k
+            except Exception:
+                key = None
+    if key is None:
+        return
+
+    # kumpulkan token base64-like dengan label seq jika ada
+    labeled = []
+
+    # line-based: cari seq label lalu ambil token di baris dekatnya
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        mseq = re.search(r'(?:seq|part|chunk|index|id)[^\d]{0,20}(\d+)\s*/\s*(\d+)', line, re.IGNORECASE)
+        if not mseq:
+            continue
+        idx = int(mseq.group(1))
+        # cari token di baris yang sama atau beberapa baris berikutnya
+        window = ' '.join(lines[i:i+4])
+        mtok = re.search(r'(?:token|secret|data|payload|value|flag)[^\n\r:=]{0,10}[:=]\s*([A-Za-z0-9+/=_\-]{8,200})', window, re.IGNORECASE)
+        if not mtok:
+            # fallback: ambil token base64-like pertama di window
+            mtok = re.search(r'(?<![A-Za-z0-9+/=_\-])([A-Za-z0-9+/=_\-]{12,200})(?![A-Za-z0-9+/=_\-])', window)
+        if mtok:
+            token = mtok.group(1)
+            if not any(t == token for _, t in labeled):
+                labeled.append((idx, token))
+
+    # pola: seq/part/index label ... token (single-line)
+    for mm in re.finditer(r'(?:(?:seq|part|chunk|index|id)[^\n\r]{0,20}?(\d+)\s*/\s*(\d+)[^\n\r]{0,80}?)([A-Za-z0-9+/=_\-]{8,200})', text, re.IGNORECASE):
+        idx = int(mm.group(1))
+        token = mm.group(3)
+        if not any(t == token for _, t in labeled):
+            labeled.append((idx, token))
+
+    # juga ambil token base64 umum dari baris yang punya kata token/secret/data
+    for mm in re.finditer(r'(?:token|secret|data|payload|value|flag)[^\n\r:=]{0,10}[:=]\s*([A-Za-z0-9+/=_\-]{8,200})', text, re.IGNORECASE):
+        token = mm.group(1)
+        if not any(t == token for _, t in labeled):
+            labeled.append((999, token))
+
+    if not labeled:
+        return
+
+    def _decode_one(tok):
+        import base64 as _b64
+        for dec in (_b64.b64decode, _b64.urlsafe_b64decode):
+            try:
+                padded = tok + '=' * (-len(tok) % 4)
+                raw = dec(padded, validate=False)
+                if not raw:
+                    continue
+                out = bytes(c ^ key for c in raw)
+                txt = out.decode('utf-8', errors='ignore')
+                if txt:
+                    return txt
+            except Exception:
+                continue
+        return None
+
+    # coba masing-masing
+    decoded_parts = []
+    for idx, tok in labeled:
+        txt = _decode_one(tok)
+        if txt:
+            decoded_parts.append((idx, tok, txt))
+
+    # coba gabungan berdasarkan urutan label
+    if decoded_parts:
+        ordered = sorted(decoded_parts, key=lambda x: x[0])
+        combined = ''.join(x[2] for x in ordered)
+        enc_name = f"xor(0x{key:02x})+b64-combined"
+        for match in _find_in_text(combined, patterns, source, file_path, encoding=enc_name):
+            add_fn(match)
+        # coba juga urutan kemunculan
+        combined2 = ''.join(x[2] for x in decoded_parts)
+        if combined2 != combined:
+            for match in _find_in_text(combined2, patterns, source, file_path, encoding=enc_name):
+                add_fn(match)
+
+    # coba semua token base64-like di teks (tanpa label) digabung
+    if not decoded_parts:
+        candidates = re.findall(r'(?<![A-Za-z0-9+/=_\-])([A-Za-z0-9+/=_\-]{12,200})(?![A-Za-z0-9+/=_\-])', text)
+        decs = []
+        for tok in candidates:
+            txt = _decode_one(tok)
+            if txt and (re.search(r'[A-Za-z_{}]', txt)):
+                decs.append(txt)
+        if len(decs) > 1:
+            combined = ''.join(decs)
+            enc_name = f"xor(0x{key:02x})+b64-combined"
+            for match in _find_in_text(combined, patterns, source, file_path, encoding=enc_name):
+                add_fn(match)
+
+
 def _scan_decoded_text(decoded, enc_name, patterns, source, file_path, add_fn, token, depth, max_depth):
     """Scan hasil decode, lalu coba decode lagi jika masih belum ketemu dan depth memungkinkan."""
     found_any = False
@@ -306,6 +418,9 @@ def scan_target(
                         _add(match)
 
             token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
+            # Hint-based decode (mis. X-Enc: xor-5a-b64 + token terpisah)
+            _hinted_xor_b64(text, patterns, source, path_str, _add)
+
             for token in _interesting_tokens(text, max_tokens=token_limit):
                 for enc_name, decoded in decode_candidates(token):
                     _scan_decoded_text(
@@ -489,6 +604,10 @@ def scan_bytes(
             if at != text:
                 for match in _find_in_text(at, rot_patterns, source, source_name, encoding="atbash"):
                     _add(match)
+
+        token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
+        # Hint-based decode (mis. X-Enc: xor-5a-b64 + token terpisah)
+        _hinted_xor_b64(text, patterns, source, source_name, _add)
 
         token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
         for token in _interesting_tokens(text, max_tokens=token_limit):

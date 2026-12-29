@@ -1,6 +1,6 @@
 # Dokumentasi flagfinder
 
-Dokumentasi penggunaan **flagfinder v2.0.0** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
+Dokumentasi penggunaan **flagfinder v2.0.1** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
 
 Tool ini bisa dipakai untuk **LKS Cyber Security** maupun **Capture The Flag (CTF)** (jeopardy, latihan, dan kompetisi).
 
@@ -305,7 +305,7 @@ Struktur JSON:
 ```json
 {
   "tool": "flagfinder",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "stats": {
     "target": "./challenge",
     "files_scanned": 3,
