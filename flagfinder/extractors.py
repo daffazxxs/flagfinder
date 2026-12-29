@@ -378,6 +378,38 @@ def extract_from_pcap(data: bytes):
         return
 
 
+def _carve_embedded_archives(data: bytes, source: str, max_size: int, _depth: int):
+    """Carve arsip yang tertanam/appended di dalam file biner (polyglot)."""
+    # ZIP embedded
+    seen = set()
+    start = 0
+    while True:
+        idx = data.find(b'PK\x03\x04', start)
+        if idx == -1 or idx in seen:
+            break
+        seen.add(idx)
+        if len(seen) > 5:
+            break
+        try:
+            with zipfile.ZipFile(io.BytesIO(data[idx:])) as zf:
+                names = zf.namelist()
+                if names:
+                    for i, info in enumerate(zf.infolist()):
+                        if i >= MAX_ARCHIVE_MEMBERS:
+                            break
+                        if info.is_dir() or info.file_size > MAX_ARCHIVE_MEMBER_SIZE:
+                            continue
+                        try:
+                            member = zf.read(info.filename)
+                        except Exception:
+                            continue
+                        label = f"{source}::embedded(zip@{idx})::{info.filename}"
+                        yield from extract_from_bytes(member, label, max_size=max_size, _depth=_depth + 1)
+        except Exception:
+            pass
+        start = idx + 1
+
+
 def extract_from_bytes(data: bytes, source: str, max_size: int, _depth: int = 0):
     """Yield (source, text) pairs from raw bytes."""
     if not data:
@@ -436,6 +468,14 @@ def extract_from_bytes(data: bytes, source: str, max_size: int, _depth: int = 0)
     if lower.endswith(".pdf"):
         for label, pdf_text in extract_from_pdf(data) or []:
             yield f"{source} [{label}]", pdf_text
+
+    # Carve embedded archives (polyglot seperti PNG+ZIP)
+    if _depth < MAX_ARCHIVE_DEPTH and b'PK\x03\x04' in data:
+        is_zip_like = lower.endswith((".zip", ".jar", ".apk", ".docx", ".xlsx", ".pptx", ".docm", ".xlsm", ".pptm", ".odt", ".ods", ".odp", ".epub", ".whl", ".xpi", ".ipa"))
+        # kalau zip normal, tetap carve hanya jika ada signature tambahan di offset > 0
+        if not is_zip_like or data.find(b'PK\x03\x04', 1) != -1:
+            for item in _carve_embedded_archives(data, source, max_size=max_size, _depth=_depth):
+                yield item
 
     # PCAP (libpcap)
     if lower.endswith(".pcap"):

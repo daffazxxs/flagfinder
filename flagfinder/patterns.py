@@ -5,9 +5,9 @@ import re
 DEFAULT_PATTERNS = [
     r"flag\{[^{}\n]{1,200}\}",
     r"ctf\{[^{}\n]{1,200}\}",
-    r"lks\{[^{}\n]{1,200}\}",          # umum dipakai latihan/lomba lokal
-    r"lkss\{[^{}\n]{1,200}\}",
-    r"lksit\{[^{}\n]{1,200}\}",
+    r"lks\d*\{[^{}\n]{1,200}\}",          # umum dipakai latihan/lomba lokal (termasuk LKS26/LKS2026)
+    r"lkss\d*\{[^{}\n]{1,200}\}",
+    r"lksit\d*\{[^{}\n]{1,200}\}",
     r"picoCTF\{[^{}\n]{1,200}\}",
     r"HTB\{[^{}\n]{1,200}\}",
     r"THM\{[^{}\n]{1,200}\}",
