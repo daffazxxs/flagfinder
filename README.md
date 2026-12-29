@@ -28,7 +28,7 @@ Dokumentasi lengkap: [DOKUMENTASI.md](DOKUMENTASI.md)
 - Pola flag default (CTF/LKS/format lomba Indonesia) + pola kustom (`--pattern`) + mode longgar (`--loose`).
 - Scan nama file (flag di filename juga terdeteksi).
 - Ekstraksi: teks UTF-8/Latin-1, ASCII strings, UTF-16LE strings.
-- Format: arsip (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), kompresi tunggal (`.gz/.bz2/.xz`), dokumen ZIP-based (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (opsional), metadata/EXIF gambar (opsional).
+- Format: arsip (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), kompresi tunggal (`.gz/.bz2/.xz`), dokumen ZIP-based (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (termasuk decode stream ASCII85/Flate), metadata/EXIF gambar (opsional).
 - Decode otomatis berlapis (default depth 3, mode `--deep` lebih agresif): Base64, Base32, Base58, Base85, Hex, Hex-escape, Unicode-escape, Octal, URL, ROT13, ROT47, Caesar, Atbash, XOR single-byte, reverse, binary, Morse.
 - Deteksi flag terpecah/ter-encode dari hint (mis. `xor-5a-b64` + token `seq 1/3..3/3`) lalu merakit otomatis.
 - Output terminal berwarna + konteks, ekspor JSON (`--json`).
@@ -167,7 +167,7 @@ Full documentation (Indonesian): [DOKUMENTASI.md](DOKUMENTASI.md)
 - Default flag patterns (common CTF/LKS/Indonesian competition formats) + custom patterns (`--pattern`) + loose mode (`--loose`).
 - Scans filenames too (flags in filenames are detected).
 - Extraction: UTF-8/Latin-1 text, ASCII strings, UTF-16LE strings.
-- Formats: archives (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), single compressed files (`.gz/.bz2/.xz`), ZIP-based documents (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (optional), image EXIF/metadata (optional).
+- Formats: archives (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), single compressed files (`.gz/.bz2/.xz`), ZIP-based documents (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (including ASCII85/Flate stream decode), image EXIF/metadata (optional).
 - Automatic layered decoding (default depth 3, `--deep` for more aggressive scanning): Base64, Base32, Base58, Base85, Hex, Hex-escape, Unicode-escape, Octal, URL, ROT13, ROT47, Caesar, Atbash, single-byte XOR, reverse, binary, Morse.
 - Detects fragmented/encoded flags from hints (e.g. `xor-5a-b64` + `seq 1/3..3/3` tokens) and reassembles them.
 - Colored terminal output with context, JSON export (`--json`).
