@@ -304,6 +304,11 @@ flagfinder/
     reporter.py          # terminal/JSON output
 ```
 
-## License
+## Lisensi / License
 
-MIT License. See [LICENSE](LICENSE).
+**MIT License**
+
+Copyright (c) 2026 flagfinder contributors
+
+Proyek ini dilisensikan di bawah MIT License. Lihat file [LICENSE](LICENSE) untuk teks lengkap.  
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
