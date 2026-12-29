@@ -1,65 +1,45 @@
 # flagfinder
 
-Tool Python untuk membantu mencari **flag CTF/LKS** di dalam file, folder, arsip, file biner, dokumen, database, dan PCAP.
+> 🇮🇩 [Bahasa Indonesia](#bahasa-indonesia) | 🇬🇧 [English](#english)
 
-Dibuat untuk persiapan **LKS Cyber Security** dan juga bisa dipakai untuk **Capture The Flag (CTF)** (jeopardy, latihan, kompetisi) — fokus ke alur kerja forensik/CTF yang cepat dan rapi.
+Tool Python untuk mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.  
+A Python tool to find CTF/LKS flags in files, folders, archives, binaries, documents, databases, and PCAPs.
 
-> Dokumentasi lengkap: lihat [DOKUMENTASI.md](DOKUMENTASI.md).
+---
 
-## Kenapa pakai flagfinder?
+## Bahasa Indonesia
 
-Saat lomba/CTF, flag sering disembunyikan dalam bentuk:
-- teks biasa di file/log,
-- string di binary/dump,
-- encoding (Base64, Hex, URL, ROT13, XOR, dll.),
-- arsip/dokumen (ZIP/DOCX/XLSX),
-- database SQLite atau capture PCAP.
+### Tentang
 
-`flagfinder` membantu triase awal secara otomatis supaya kamu bisa menemukan kandidat flag lebih cepat, lalu lanjut analisis manual bila perlu.
+**flagfinder** membantu triase cepat saat **LKS Cyber Security** maupun **Capture The Flag (CTF)**. Tool ini memindai artefak, mengekstrak teks/string, mencoba decode otomatis, lalu mencocokkan pola flag.
 
-## Fitur
+> Gunakan hanya untuk CTF, lab, latihan, atau sistem yang kamu miliki / punya izin tertulis.
 
-- Scan **satu/lebih file atau folder** secara rekursif.
-- Bisa baca input dari **stdin** (`-`).
-- Pola flag default (umum CTF/LKS, termasuk format lomba Indonesia) + pola kustom (`--pattern`) + mode longgar (`--loose`).
-- Scan **nama file** juga (kadang flag ada di nama file).
-- Ekstraksi otomatis:
-  - teks biasa (UTF-8/Latin-1),
-  - *printable strings* ASCII dari file biner,
-  - *strings* UTF-16LE (umum di binary Windows),
-  - arsip `.zip` / `.jar` / `.apk` / `.tar(.gz/.bz2/.xz)` (kedalaman 2),
-  - file kompresi tunggal `.gz` / `.bz2` / `.xz`,
-  - dokumen Office/OpenDocument/ebook berbasis ZIP (`.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp`, `.epub`, dll.),
-  - database SQLite (`.db`, `.sqlite`, `.sqlite3`) — schema/tabel/baris,
-  - PCAP (`.pcap`) — payload/string paket (PCAPNG tetap lewat strings),
-  - teks PDF (opsional, butuh `pypdf`),
-  - metadata/EXIF gambar (opsional, butuh `Pillow`).
-- Decode otomatis berlapis (default depth 2): **Base64, Base32, Base58, Base85, Hex, URL, ROT13, ROT47, Caesar, Atbash, XOR single-byte, reverse, binary**.
-- Output terminal berwarna + konteks temuan.
-- Ekspor hasil ke **JSON** (`--json`) untuk dokumentasi/laporan.
-- Filter ekstensi, batas ukuran file, scan file tersembunyi, mode quiet.
+Dokumentasi lengkap: [DOKUMENTASI.md](DOKUMENTASI.md)
 
-> Gunakan hanya untuk CTF, lab, latihan, atau sistem yang memang kamu miliki / punya izin tertulis untuk diuji.
+### Fitur
 
-## Kebutuhan
+- Scan satu/lebih file atau folder (rekursif), termasuk input dari **stdin** (`-`).
+- Pola flag default (CTF/LKS/format lomba Indonesia) + pola kustom (`--pattern`) + mode longgar (`--loose`).
+- Scan nama file (flag di filename juga terdeteksi).
+- Ekstraksi: teks UTF-8/Latin-1, ASCII strings, UTF-16LE strings.
+- Format: arsip (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), kompresi tunggal (`.gz/.bz2/.xz`), dokumen ZIP-based (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (opsional), metadata/EXIF gambar (opsional).
+- Decode otomatis berlapis (default depth 2): Base64, Base32, Base58, Base85, Hex, URL, ROT13, ROT47, Caesar, Atbash, XOR single-byte, reverse, binary.
+- Output terminal berwarna + konteks, ekspor JSON (`--json`).
 
-- Python **3.10+** (disarankan 3.11/3.12)
-- Tanpa dependency wajib (cukup Python stdlib)
+### Kebutuhan
 
-Dependency opsional:
+- Python 3.10+ (disarankan 3.11/3.12)
+- Tanpa dependency wajib (stdlib)
 
+Opsional:
 ```bash
 pip install -r requirements.txt
 # atau
 pip install -e ".[full]"
 ```
 
-- `pypdf` — ekstrak teks PDF
-- `Pillow` — metadata/EXIF gambar
-
-## Instalasi / Menjalankan
-
-### Langsung dari source (tanpa install)
+### Instalasi / Menjalankan
 
 ```bash
 git clone https://github.com/daffazxxs/flagfinder.git
@@ -67,73 +47,71 @@ cd flagfinder
 python3 -m flagfinder --help
 ```
 
-### Jalankan sebagai modul / script
-
+Tanpa install:
 ```bash
 python3 -m flagfinder <target>
 python3 flagfinder.py <target>
 ```
 
-### Install sebagai command (opsional)
-
+Install sebagai command (opsional):
 ```bash
 pip install -e .
 flagfinder <target>
 ```
 
-## Cara Pakai Cepat
+### Contoh Pakai
 
 ```bash
 # Scan folder challenge
 python3 -m flagfinder ./challenge
 
-# Scan satu file
+# Scan file
 python3 -m flagfinder dump.bin
 
-# Scan beberapa target sekaligus
+# Multi target
 python3 -m flagfinder file1.txt folder/ dump.pcap evidence.db
 
-# Baca dari stdin
+# Dari stdin
 strings binary.bin | python3 -m flagfinder -
 
-# Pakai pola flag custom (bisa berulang)
+# Pola custom
 python3 -m flagfinder ./challenge -p 'KKN\{[^}]+\}' -p 'MYFLAG\{[^}]+\}'
 
-# Mode longgar untuk format flag tidak dikenal
+# Mode longgar
 python3 -m flagfinder ./challenge --loose
 
 # Filter ekstensi
 python3 -m flagfinder ./challenge -e txt,log,pcap,db
 
-# Naikkan kedalaman decode berlapis
+# Decode berlapis lebih dalam
 python3 -m flagfinder ./challenge --decode-depth 3
 
-# Simpan hasil ke JSON
+# Simpan JSON
 python3 -m flagfinder ./challenge --json hasil.json
 
 # Lihat pola default
 python3 -m flagfinder --list-patterns
 ```
 
-## Opsi CLI
+### Opsi CLI
 
 | Opsi | Fungsi |
 |---|---|
-| `target ...` | Satu/lebih file atau folder yang dipindai (`-` untuk stdin) |
-| `-p, --pattern REGEX` | Tambah pola flag kustom (bisa dipakai berulang) |
+| `target ...` | File/folder yang dipindai (`-` untuk stdin) |
+| `-p, --pattern REGEX` | Tambah pola flag kustom (bisa berulang) |
 | `--loose` | Cocokkan pola umum `KATA{...}` |
-| `-e, --ext EXT` | Filter ekstensi (bisa berulang / dipisah koma) |
+| `-e, --ext EXT` | Filter ekstensi (bisa berulang / koma) |
 | `--max-size MB` | Batas ukuran file (default: 20 MB) |
 | `--no-decode` | Matikan decode otomatis |
 | `--decode-depth N` | Kedalaman decode berlapis 1-4 (default: 2) |
 | `--hidden` | Ikut scan file/folder tersembunyi |
 | `--json FILE` | Simpan hasil ke JSON |
 | `--no-color` | Matikan warna output |
-| `-q, --quiet` | Hanya tampilkan temuan (ringkasan ke stderr) |
+| `-q, --quiet` | Hanya tampilkan temuan |
 | `--list-patterns` | Tampilkan pola default |
 | `--version` | Tampilkan versi |
 
-## Contoh Output
+### Contoh Output
 
 ```text
 == flagfinder ==
@@ -148,116 +126,184 @@ Scan   : 3 file(s)
 Selesai: 1 temuan dari 1 file (3 file dipindai, 0 error).
 ```
 
-## Contoh Output JSON
+### Tips LKS / CTF
 
-```json
-{
-  "tool": "flagfinder",
-  "version": "1.1.0",
-  "stats": {
-    "target": "./challenge",
-    "files_scanned": 3,
-    "files_with_matches": 1,
-    "matches": 1,
-    "errors": 0
-  },
-  "matches": [
-    {
-      "file": "challenge/access.log",
-      "source": "challenge/access.log",
-      "flag": "LKS{...}",
-      "pattern": "lks\\{[^{}\\n]{1,200}\\}",
-      "encoding": "base64",
-      "context": "..."
-    }
-  ]
-}
-```
+1. Mulai cepat: `python3 -m flagfinder .`
+2. Format flag spesifik: pakai `-p 'LKS\{[^}]+\}'`.
+3. Format tidak diketahui: pakai `--loose`.
+4. Encoding berlapis: naikkan `--decode-depth 3`.
+5. Simpan bukti: `--json hasil.json`.
 
-## Format yang Didukung
+### Batasan
 
-- **Teks/biner**: teks UTF-8/Latin-1, ASCII strings, UTF-16LE strings
-- **Arsip/kompresi**: `.zip`, `.jar`, `.apk`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.tar.xz`, `.gz`, `.bz2`, `.xz`
-- **Dokumen (ZIP-based)**: `.docx`, `.xlsx`, `.pptx`, `.docm`, `.xlsm`, `.pptm`, `.odt`, `.ods`, `.odp`, `.epub`, `.ipa`, `.whl`, `.xpi`
-- **Forensik/data**: SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`)
-- **PDF/Gambar (opsional)**: PDF (`pypdf`), EXIF/metadata gambar (`Pillow`)
-- **Nama file**: ikut dipindai
-
-## Decode yang Didukung
-
-Base64, Base32, Base58, Base85, Hex, URL encoding, ROT13, ROT47, Caesar (bruteforce), Atbash, XOR single-byte, reverse, binary.
-
-Decode bisa berlapis (`--decode-depth`, default 2, maks 4), contoh: `base64 -> rot13`.
-
-## Contoh untuk LKS / CTF
-
-```bash
-# LKS / artefak log
-python3 -m flagfinder ./artefak -p 'LKS\{[^}]+\}'
-
-# CTF format khusus
-python3 -m flagfinder . -p 'picoCTF\{[^}]+\}'
-
-# CTF format tidak diketahui
-python3 -m flagfinder . --loose
-
-# File forensik
-python3 -m flagfinder evidence.db capture.pcap memory.dmp
-
-# Simpan bukti
-python3 -m flagfinder . --json hasil.json --no-color > temuan.txt
-```
-
-## Tips Pakai saat LKS / CTF
-
-1. **Mulai cepat:** `python3 -m flagfinder .`
-2. **Format flag spesifik:** pakai `-p 'FORMAT\{[^}]+\}'` (lebih presisi, minim noise).
-3. **Format tidak diketahui:** coba `--loose`.
-4. **Flag berlapis encoding:** naikkan `--decode-depth 3`.
-5. **File biner/pcap/dump:** tool ini membantu triase; lanjutkan dengan `strings`, `binwalk`, `wireshark`, `exiftool`, `ghidra` bila perlu.
-6. **Simpan bukti:** gunakan `--json`.
-
-## Batasan
-
-- Decode bersifat heuristik (bukan brute force semua kombinasi encoding kompleks).
+- Decode bersifat heuristik (bukan brute force semua kombinasi).
 - Arsip dibaca sampai kedalaman 2 level.
-- File di atas `--max-size` (default 20 MB) dilewati.
-- PCAP diparse sederhana (libpcap). PCAPNG belum diparse struktural (tetap lewat strings).
-- SQLite dibaca read-only best-effort.
+- File > `--max-size` dilewati (default 20 MB).
+- PCAP diparse sederhana; PCAPNG tetap lewat strings.
 - Tool ini pembantu triase, bukan pengganti analisis manual.
 
-## Struktur Proyek
+---
+
+## English
+
+### About
+
+**flagfinder** helps with quick triage during **LKS Cyber Security** competitions and **Capture The Flag (CTF)** events. It scans artifacts, extracts text/strings, tries automatic decoding, and matches flag patterns.
+
+> Use only for CTFs, labs, practice, or systems you own / have explicit permission to test.
+
+Full documentation (Indonesian): [DOKUMENTASI.md](DOKUMENTASI.md)
+
+### Features
+
+- Scan one or more files/folders recursively, including **stdin** input (`-`).
+- Default flag patterns (common CTF/LKS/Indonesian competition formats) + custom patterns (`--pattern`) + loose mode (`--loose`).
+- Scans filenames too (flags in filenames are detected).
+- Extraction: UTF-8/Latin-1 text, ASCII strings, UTF-16LE strings.
+- Formats: archives (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), single compressed files (`.gz/.bz2/.xz`), ZIP-based documents (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (optional), image EXIF/metadata (optional).
+- Automatic layered decoding (default depth 2): Base64, Base32, Base58, Base85, Hex, URL, ROT13, ROT47, Caesar, Atbash, single-byte XOR, reverse, binary.
+- Colored terminal output with context, JSON export (`--json`).
+
+### Requirements
+
+- Python 3.10+ (3.11/3.12 recommended)
+- No required dependencies (stdlib only)
+
+Optional:
+```bash
+pip install -r requirements.txt
+# or
+pip install -e ".[full]"
+```
+
+### Install / Run
+
+```bash
+git clone https://github.com/daffazxxs/flagfinder.git
+cd flagfinder
+python3 -m flagfinder --help
+```
+
+Run without installing:
+```bash
+python3 -m flagfinder <target>
+python3 flagfinder.py <target>
+```
+
+Install as a command (optional):
+```bash
+pip install -e .
+flagfinder <target>
+```
+
+### Usage Examples
+
+```bash
+# Scan a challenge folder
+python3 -m flagfinder ./challenge
+
+# Scan a single file
+python3 -m flagfinder dump.bin
+
+# Multiple targets
+python3 -m flagfinder file1.txt folder/ dump.pcap evidence.db
+
+# Read from stdin
+strings binary.bin | python3 -m flagfinder -
+
+# Custom flag pattern
+python3 -m flagfinder ./challenge -p 'KKN\{[^}]+\}' -p 'MYFLAG\{[^}]+\}'
+
+# Loose mode
+python3 -m flagfinder ./challenge --loose
+
+# Filter extensions
+python3 -m flagfinder ./challenge -e txt,log,pcap,db
+
+# Deeper layered decoding
+python3 -m flagfinder ./challenge --decode-depth 3
+
+# Save JSON report
+python3 -m flagfinder ./challenge --json result.json
+
+# List default patterns
+python3 -m flagfinder --list-patterns
+```
+
+### CLI Options
+
+| Option | Description |
+|---|---|
+| `target ...` | One or more files/folders to scan (`-` for stdin) |
+| `-p, --pattern REGEX` | Add custom flag regex (repeatable) |
+| `--loose` | Match generic `WORD{...}` pattern |
+| `-e, --ext EXT` | Filter extensions (repeatable / comma-separated) |
+| `--max-size MB` | Max file size (default: 20 MB) |
+| `--no-decode` | Disable automatic decoding |
+| `--decode-depth N` | Layered decode depth 1-4 (default: 2) |
+| `--hidden` | Include hidden files/folders |
+| `--json FILE` | Save results to JSON |
+| `--no-color` | Disable colored output |
+| `-q, --quiet` | Show findings only |
+| `--list-patterns` | Show default patterns |
+| `--version` | Show version |
+
+### Example Output
+
+```text
+== flagfinder ==
+Target : ./challenge
+Scan   : 3 file(s)
+
+[FILE] challenge/access.log
+  + LKS{b4s3_64_d1_l0g_1tu_p3nt1ng} (base64)
+    source: challenge/access.log
+    ctx: LKS{b4s3_64_d1_l0g_1tu_p3nt1ng} (decoded from base64)
+
+Selesai: 1 temuan dari 1 file (3 file dipindai, 0 error).
+```
+
+### LKS / CTF Tips
+
+1. Start fast: `python3 -m flagfinder .`
+2. Known flag format: use `-p 'LKS\{[^}]+\}'` for precision.
+3. Unknown format: try `--loose`.
+4. Layered encoding: increase `--decode-depth 3`.
+5. Save evidence: `--json result.json`.
+
+### Limitations
+
+- Decoding is heuristic (not a full brute force of every possible encoding chain).
+- Archives are scanned up to depth 2.
+- Files larger than `--max-size` are skipped (default 20 MB).
+- PCAP parsing is basic (libpcap). PCAPNG is handled via strings extraction.
+- This is a triage helper, not a replacement for manual analysis.
+
+---
+
+## Project Structure
 
 ```text
 flagfinder/
-  flagfinder.py          # wrapper: python3 flagfinder.py
-  pyproject.toml         # metadata / install command
+  flagfinder.py          # wrapper script
+  pyproject.toml         # package metadata / command install
   README.md
-  DOKUMENTASI.md         # dokumentasi lengkap
+  DOKUMENTASI.md         # full docs (Indonesian)
   LICENSE
   requirements.txt
-  samples/               # contoh input
-  challenges/            # contoh challenge
+  samples/               # sample inputs
+  challenges/            # sample challenge
   flagfinder/
     __init__.py
-    __main__.py          # entry: python -m flagfinder
-    cli.py               # argumen CLI
-    scanner.py           # scan file/folder/bytes + matching
-    extractors.py        # ekstraksi teks/strings/arsip/pdf/exif/sqlite/pcap
-    decoders.py          # decode base64/hex/rot13/xor/dsb
-    patterns.py          # pola flag default
-    reporter.py          # output terminal & JSON
+    __main__.py          # python -m flagfinder
+    cli.py               # CLI arguments
+    scanner.py           # scanning/matching logic
+    extractors.py        # text/strings/archive/pdf/exif/sqlite/pcap extraction
+    decoders.py          # decoders (base64/hex/rot13/xor/etc.)
+    patterns.py          # default flag patterns
+    reporter.py          # terminal/JSON output
 ```
 
-## Kontribusi
+## License
 
-Ide kontribusi yang berguna:
-- tambah pola flag CTF/LKS yang umum,
-- tambah decoder/format forensik baru,
-- tambah test case untuk artefak CTF.
-
-Silakan buka issue/PR di GitHub.
-
-## Lisensi
-
-MIT License. Lihat file [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).
