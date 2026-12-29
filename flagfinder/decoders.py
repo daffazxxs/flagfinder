@@ -234,6 +234,113 @@ def decode_binary(token: str) -> str | None:
         return None
 
 
+def decode_hex_escapes(token: str) -> str | None:
+    s = token.strip()
+    # \xNN atau 0xNN,0xNN atau %NN berulang
+    patterns = [
+        r'(?:\\x[0-9a-fA-F]{2})+',
+        r'(?:0x[0-9a-fA-F]{2}[,\s]*)+',
+    ]
+    for pat in patterns:
+        m = re.search(pat, s)
+        if not m:
+            continue
+        chunk = m.group(0)
+        hexes = re.findall(r'[0-9a-fA-F]{2}', chunk)
+        if len(hexes) < 4:
+            continue
+        try:
+            data = bytes(int(h, 16) for h in hexes)
+            out = _safe_decode_bytes(data)
+            if out and _looks_like_flag(out):
+                return out
+        except Exception:
+            continue
+    return None
+
+
+def decode_unicode_escapes(token: str) -> str | None:
+    s = token.strip()
+    if '\\u' not in s and '\\U' not in s and '\\x' not in s:
+        return None
+    if not re.search(r'(?:\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8}|\\x[0-9a-fA-F]{2})', s):
+        return None
+    try:
+        out = bytes(s, 'utf-8').decode('unicode_escape')
+    except Exception:
+        return None
+    if out != s and _is_plausible(out) and _looks_like_flag(out):
+        return out
+    return None
+
+
+def decode_octal(token: str) -> str | None:
+    s = token.strip()
+    # format: \NNN\NNN atau spasi-pisah oktal
+    if re.fullmatch(r'(?:\\[0-7]{1,3})+', s):
+        parts = re.findall(r'\\([0-7]{1,3})', s)
+    elif re.fullmatch(r'[0-7 ]{8,}', s):
+        parts = [p for p in s.split() if p]
+    else:
+        return None
+    if len(parts) < 4:
+        return None
+    try:
+        data = bytes(int(p, 8) for p in parts)
+        out = _safe_decode_bytes(data)
+        if out and (_looks_like_flag(out) or out != token):
+            # terima kalau flag-like; atau kalau printable umum
+            if _looks_like_flag(out) or _is_plausible(out):
+                return out
+    except Exception:
+        return None
+    return None
+
+
+_MORSE = {
+    '.-':'A','-...':'B','-.-.':'C','-..':'D','.':'E','..-.':'F','--.':'G','....':'H',
+    '..':'I','.---':'J','-.-':'K','.-..':'L','--':'M','-.':'N','---':'O','.--.':'P',
+    '--.-':'Q','.-.':'R','...':'S','-':'T','..-':'U','...-':'V','.--':'W','-..-':'X',
+    '-.--':'Y','--..':'Z','-----':'0','.----':'1','..---':'2','...--':'3','....-':'4',
+    '.....':'5','-....':'6','--...':'7','---..':'8','----.':'9',
+    '.-.-.-':'.','--..--':',','..--..':'?','-.-.--':'!','-..-.':'/','-.--.':'(',
+    '-.--.-':')','.-...':'&',':---:':':','-.-.-.':';','-...-':'=','.-.-.':'+',
+    '-....-':'-','..--.-':'_','.-..-.':'"','...-..-':'$','.--.-.':'@',
+    '.----.':"'",'---...':':','/':' '
+}
+
+
+def decode_morse(token: str) -> str | None:
+    s = token.strip()
+    if len(s) < 8:
+        return None
+    # harus didominasi titik/dash/spasi/slash
+    if not re.fullmatch(r'[\s./\-]+', s):
+        return None
+    if not re.search(r'[.\-]{1,7}', s):
+        return None
+    # normalisasi pemisah
+    s = s.replace('/', ' / ')
+    words = []
+    for word in s.strip().split(' / '):
+        chars = []
+        for part in word.split():
+            if part in _MORSE:
+                chars.append(_MORSE[part])
+            else:
+                return None
+        if chars:
+            words.append(''.join(chars))
+    out = ' '.join(words)
+    if out and _looks_like_flag(out):
+        return out
+    # juga coba tanpa spasi kata (kadang flag tanpa spasi)
+    compact = ''.join(words)
+    if compact and _looks_like_flag(compact):
+        return compact
+    return None
+
+
 def _token_to_bytes(token: str) -> bytes | None:
     """Coba interpret token sebagai hex atau base64 untuk kebutuhan XOR."""
     s = token.strip()
@@ -283,12 +390,16 @@ DECODERS = [
     ("base58", decode_base58),
     ("base85", decode_base85),
     ("hex", decode_hex),
+    ("hex-escape", decode_hex_escapes),
+    ("unicode-escape", decode_unicode_escapes),
+    ("octal", decode_octal),
     ("url", decode_url),
     ("rot13", decode_rot13),
     ("rot47", decode_rot47),
     ("atbash", decode_atbash),
     ("reverse", decode_reverse),
     ("binary", decode_binary),
+    ("morse", decode_morse),
 ]
 
 

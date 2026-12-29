@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flagfinder"
-version = "1.1.0"
+version = "2.0.0"
 description = "CTF/LKS flag scanner for files, folders, archives, and binaries"
 readme = "README.md"
 requires-python = ">=3.10"

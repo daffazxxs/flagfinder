@@ -8,8 +8,10 @@ from .extractors import extract_from_path
 from .patterns import build_patterns
 
 DEFAULT_MAX_SIZE = 20 * 1024 * 1024  # 20 MB
-MAX_DECODE_TOKENS_PER_CHUNK = 2000
-DEFAULT_DECODE_DEPTH = 2
+MAX_DECODE_TOKENS_PER_CHUNK = 4000
+MAX_DECODE_TOKENS_PER_CHUNK_DEEP = 12000
+DEFAULT_DECODE_DEPTH = 3
+DEFAULT_ARCHIVE_DEPTH = 3
 
 
 @dataclass
@@ -70,7 +72,7 @@ def _find_in_text(text: str, patterns, source: str, file_path: str, encoding: st
             )
 
 
-def _interesting_tokens(text: str):
+def _interesting_tokens(text: str, max_tokens: int = MAX_DECODE_TOKENS_PER_CHUNK):
     """Ambil token yang berpotensi berisi flag ter-encode."""
     # Token umum: base64/hex/url/blob panjang.
     seen = set()
@@ -110,7 +112,7 @@ def _interesting_tokens(text: str):
         for token in candidates:
             if _emit(token):
                 yield token
-                if count >= MAX_DECODE_TOKENS_PER_CHUNK:
+                if count >= max_tokens:
                     return
 
     # Token biner dengan spasi (contoh: 01001100 01001011 ...)
@@ -118,7 +120,27 @@ def _interesting_tokens(text: str):
         token = m.group(0).strip()
         if _emit(token):
             yield token
-            if count >= MAX_DECODE_TOKENS_PER_CHUNK:
+            if count >= max_tokens:
+                return
+
+    # Escape-sequence blobs (\xNN..., \uNNNN..., octal)
+    for m in re.finditer(r"(?:\\x[0-9a-fA-F]{2}){4,}", text):
+        token = m.group(0)
+        if _emit(token):
+            yield token
+            if count >= max_tokens:
+                return
+    for m in re.finditer(r"(?:\\u[0-9a-fA-F]{4}){4,}", text):
+        token = m.group(0)
+        if _emit(token):
+            yield token
+            if count >= max_tokens:
+                return
+    for m in re.finditer(r"(?:\\[0-7]{2,3}){4,}", text):
+        token = m.group(0)
+        if _emit(token):
+            yield token
+            if count >= max_tokens:
                 return
 
 
@@ -161,6 +183,7 @@ def scan_target(
     max_size=DEFAULT_MAX_SIZE,
     do_decode=True,
     decode_depth=DEFAULT_DECODE_DEPTH,
+    deep=False,
 ):
     """Scan target path and return (matches, stats)."""
     target = Path(target)
@@ -282,7 +305,8 @@ def scan_target(
                     for match in _find_in_text(r47, rot_patterns, source, path_str, encoding="rot47"):
                         _add(match)
 
-            for token in _interesting_tokens(text):
+            token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
+            for token in _interesting_tokens(text, max_tokens=token_limit):
                 for enc_name, decoded in decode_candidates(token):
                     _scan_decoded_text(
                         decoded, enc_name, patterns, source, path_str, _add,
@@ -328,6 +352,7 @@ def scan_bytes(
     loose=False,
     do_decode=True,
     decode_depth=DEFAULT_DECODE_DEPTH,
+    deep=False,
 ):
     """Scan raw bytes and return (matches, stats)."""
     from .extractors import extract_from_bytes
@@ -465,7 +490,8 @@ def scan_bytes(
                 for match in _find_in_text(at, rot_patterns, source, source_name, encoding="atbash"):
                     _add(match)
 
-        for token in _interesting_tokens(text):
+        token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
+        for token in _interesting_tokens(text, max_tokens=token_limit):
             for enc_name, decoded in decode_candidates(token):
                 _scan_decoded_text(
                     decoded, enc_name, patterns, source, source_name, _add,

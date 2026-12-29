@@ -30,7 +30,7 @@ ARCHIVE_EXTENSIONS = {
 
 MAX_ARCHIVE_MEMBERS = 200
 MAX_ARCHIVE_MEMBER_SIZE = 5 * 1024 * 1024  # 5 MB per member
-MAX_ARCHIVE_DEPTH = 2
+MAX_ARCHIVE_DEPTH = 3
 
 
 def _read_bytes(path: Path, max_size: int) -> bytes | None:

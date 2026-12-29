@@ -23,8 +23,8 @@ def _parse_decode_depth(value: str) -> int:
         n = int(value)
     except ValueError:
         raise argparse.ArgumentTypeError("decode-depth harus berupa angka bulat")
-    if n < 1 or n > 4:
-        raise argparse.ArgumentTypeError("decode-depth harus antara 1 sampai 4")
+    if n < 1 or n > 5:
+        raise argparse.ArgumentTypeError("decode-depth harus antara 1 sampai 5")
     return n
 
 
@@ -61,7 +61,11 @@ def build_parser():
     )
     p.add_argument(
         "--decode-depth", type=_parse_decode_depth, default=DEFAULT_DECODE_DEPTH,
-        help="Kedalaman decode berlapis (1-4, default: 2). Contoh: base64->base64",
+        help="Kedalaman decode berlapis (1-5, default: 3). Contoh: base64->base64",
+    )
+    p.add_argument(
+        "--deep", action="store_true",
+        help="Mode scan lebih dalam (lebih banyak token/calon decode, default depth minimal 4)",
     )
     p.add_argument(
         "--hidden", action="store_true",
@@ -123,6 +127,10 @@ def main(argv=None):
     seen_keys = set()
     files_with_hits = set()
 
+    decode_depth = args.decode_depth
+    if args.deep and decode_depth < 4:
+        decode_depth = 4
+
     try:
         for raw_target in targets:
             if raw_target == "-":
@@ -134,7 +142,8 @@ def main(argv=None):
                     custom_patterns=args.pattern or None,
                     loose=args.loose,
                     do_decode=not args.no_decode,
-                    decode_depth=args.decode_depth,
+                    decode_depth=decode_depth,
+                    deep=args.deep,
                 )
             else:
                 target = Path(raw_target)
@@ -150,7 +159,8 @@ def main(argv=None):
                     include_hidden=args.hidden,
                     max_size=args.max_size,
                     do_decode=not args.no_decode,
-                    decode_depth=args.decode_depth,
+                    decode_depth=decode_depth,
+                    deep=args.deep,
                 )
 
             for m in matches:

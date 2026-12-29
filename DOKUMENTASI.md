@@ -1,6 +1,6 @@
 # Dokumentasi flagfinder
 
-Dokumentasi penggunaan **flagfinder v1.1.0** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
+Dokumentasi penggunaan **flagfinder v2.0.0** — tool Python untuk membantu mencari flag CTF/LKS dari file, folder, arsip, biner, dokumen, database, dan PCAP.
 
 Tool ini bisa dipakai untuk **LKS Cyber Security** maupun **Capture The Flag (CTF)** (jeopardy, latihan, dan kompetisi).
 
@@ -122,7 +122,8 @@ python3 -m flagfinder ./challenge --json hasil.json
 | `-e, --ext EXT` | Filter ekstensi file (bisa berulang / dipisah koma) | `-e txt,log -e pcap` |
 | `--max-size MB` | Batas ukuran file yang dipindai (default: 20 MB) | `--max-size 50` |
 | `--no-decode` | Matikan decode otomatis | `--no-decode` |
-| `--decode-depth N` | Kedalaman decode berlapis, 1-4 (default: 2) | `--decode-depth 3` |
+| `--decode-depth N` | Kedalaman decode berlapis, 1-5 (default: 3) | `--decode-depth 3` |
+| `--deep` | Mode scan lebih dalam (lebih banyak kandidat decode, depth minimal 4) | `--deep` |
 | `--hidden` | Ikut scan file/folder tersembunyi (diawali `.`) | `--hidden` |
 | `--json FILE` | Simpan hasil ke file JSON | `--json hasil.json` |
 | `--no-color` | Matikan warna output | `--no-color` |
@@ -223,6 +224,9 @@ Decode yang didukung:
 - Base58
 - Base85 / Ascii85
 - Hex (termasuk variasi dengan spasi/pemisah/`0x`)
+- Hex escape (`\xNN...`)
+- Unicode escape (`\uNNNN...`)
+- Octal escape (`\NNN...`)
 - URL encoding (`%xx`, `+`)
 - ROT13
 - ROT47
@@ -231,10 +235,11 @@ Decode yang didukung:
 - XOR single-byte (bruteforce key 0x01-0xff untuk token hex/base64, hasil yang mirip flag)
 - Reverse string
 - Binary (`01001100...`)
+- Morse code
 
 ### Decode berlapis
 
-Default `--decode-depth 2` (maksimum 4). Berguna untuk kasus seperti:
+Default `--decode-depth 3` (maksimum 5). Berguna untuk kasus seperti:
 
 - Base64 di dalam Base64
 - Base64 lalu hasilnya ROT13/URL-encoded
@@ -300,7 +305,7 @@ Struktur JSON:
 ```json
 {
   "tool": "flagfinder",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "stats": {
     "target": "./challenge",
     "files_scanned": 3,
@@ -386,7 +391,7 @@ python3 -m flagfinder ./artefak --json bukti.json --no-color > temuan.txt
 ## 12. Batasan
 
 - Decode bersifat heuristik, bukan brute force semua kemungkinan encoding kompleks.
-- Arsip dibaca sampai kedalaman 2 level.
+- Arsip dibaca sampai kedalaman 3 level.
 - File lebih besar dari `--max-size` (default 20 MB) akan dilewati.
 - PCAP diparse secara sederhana (libpcap); PCAPNG belum diparse struktural (tetap dicoba lewat strings).
 - SQLite dibaca read-only best-effort; jika file rusak/terkunci, hasil bisa terbatas.

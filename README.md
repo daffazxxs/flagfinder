@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
-![Version](https://img.shields.io/badge/Version-1.1.0-orange)
+![Version](https://img.shields.io/badge/Version-2.0.0-orange)
 ![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey)
 
 > 🇮🇩 [Bahasa Indonesia](#bahasa-indonesia) | 🇬🇧 [English](#english)
@@ -108,7 +108,8 @@ python3 -m flagfinder --list-patterns
 | `-e, --ext EXT` | Filter ekstensi (bisa berulang / koma) |
 | `--max-size MB` | Batas ukuran file (default: 20 MB) |
 | `--no-decode` | Matikan decode otomatis |
-| `--decode-depth N` | Kedalaman decode berlapis 1-4 (default: 2) |
+| `--decode-depth N` | Kedalaman decode berlapis 1-5 (default: 3) |
+| `--deep` | Mode scan lebih dalam (lebih banyak kandidat decode, depth minimal 4) |
 | `--hidden` | Ikut scan file/folder tersembunyi |
 | `--json FILE` | Simpan hasil ke JSON |
 | `--no-color` | Matikan warna output |
@@ -142,7 +143,7 @@ Selesai: 1 temuan dari 1 file (3 file dipindai, 0 error).
 ### Batasan
 
 - Decode bersifat heuristik (bukan brute force semua kombinasi).
-- Arsip dibaca sampai kedalaman 2 level.
+- Arsip dibaca sampai kedalaman 3 level.
 - File > `--max-size` dilewati (default 20 MB).
 - PCAP diparse sederhana; PCAPNG tetap lewat strings.
 - Tool ini pembantu triase, bukan pengganti analisis manual.
@@ -166,7 +167,7 @@ Full documentation (Indonesian): [DOKUMENTASI.md](DOKUMENTASI.md)
 - Scans filenames too (flags in filenames are detected).
 - Extraction: UTF-8/Latin-1 text, ASCII strings, UTF-16LE strings.
 - Formats: archives (`.zip/.jar/.apk/.tar/.tar.gz/.tgz/.tar.bz2/.tar.xz`), single compressed files (`.gz/.bz2/.xz`), ZIP-based documents (`.docx/.xlsx/.pptx/.odt/.ods/.odp/.epub/.ipa/.whl/.xpi`), SQLite (`.db/.sqlite/.sqlite3/.db3`), PCAP (`.pcap`), PDF (optional), image EXIF/metadata (optional).
-- Automatic layered decoding (default depth 2): Base64, Base32, Base58, Base85, Hex, URL, ROT13, ROT47, Caesar, Atbash, single-byte XOR, reverse, binary.
+- Automatic layered decoding (default depth 3, `--deep` for more aggressive scanning): Base64, Base32, Base58, Base85, Hex, Hex-escape, Unicode-escape, Octal, URL, ROT13, ROT47, Caesar, Atbash, single-byte XOR, reverse, binary, Morse.
 - Colored terminal output with context, JSON export (`--json`).
 
 ### Requirements
@@ -245,7 +246,8 @@ python3 -m flagfinder --list-patterns
 | `-e, --ext EXT` | Filter extensions (repeatable / comma-separated) |
 | `--max-size MB` | Max file size (default: 20 MB) |
 | `--no-decode` | Disable automatic decoding |
-| `--decode-depth N` | Layered decode depth 1-4 (default: 2) |
+| `--decode-depth N` | Layered decode depth 1-5 (default: 3) |
+| `--deep` | Deeper scan mode (more decode candidates, min depth 4) |
 | `--hidden` | Include hidden files/folders |
 | `--json FILE` | Save results to JSON |
 | `--no-color` | Disable colored output |
@@ -279,7 +281,7 @@ Selesai: 1 temuan dari 1 file (3 file dipindai, 0 error).
 ### Limitations
 
 - Decoding is heuristic (not a full brute force of every possible encoding chain).
-- Archives are scanned up to depth 2.
+- Archives are scanned up to depth 3.
 - Files larger than `--max-size` are skipped (default 20 MB).
 - PCAP parsing is basic (libpcap). PCAPNG is handled via strings extraction.
 - This is a triage helper, not a replacement for manual analysis.
