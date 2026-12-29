@@ -1,3 +1,4 @@
+import binascii
 import bz2
 import gzip
 import io
@@ -7,6 +8,7 @@ import sqlite3
 import struct
 import tarfile
 import zipfile
+import zlib
 from pathlib import Path
 
 TEXT_EXTENSIONS = {
@@ -80,6 +82,77 @@ def _decode_text(data: bytes) -> str:
     return data.decode("latin-1", errors="ignore")
 
 
+def _pdf_decode_stream(raw: bytes, filters):
+    data = raw
+    for f in filters:
+        name = f.strip().lstrip('/')
+        if name == 'FlateDecode':
+            try:
+                data = zlib.decompress(data)
+            except Exception:
+                try:
+                    data = zlib.decompress(data, -15)
+                except Exception:
+                    return None
+        elif name in ('ASCII85Decode', 'A85'):
+            s = data.strip()
+            if s.startswith(b'<~'):
+                s = s[2:]
+            if s.endswith(b'~>'):
+                s = s[:-2]
+            try:
+                import base64 as _b64
+                data = _b64.a85decode(s, adobe=False)
+            except Exception:
+                return None
+        elif name in ('ASCIIHexDecode', 'AHx'):
+            s = re.sub(rb'\s+', b'', data)
+            if s.endswith(b'>'):
+                s = s[:-1]
+            try:
+                if len(s) % 2 == 1:
+                    s = s + b'0'
+                data = binascii.unhexlify(s)
+            except Exception:
+                return None
+        else:
+            break
+    return data
+
+
+def extract_from_pdf_streams(data: bytes):
+    """Decode PDF content streams (ASCII85/Flate/ASCIIHex) untuk scan lebih dalam."""
+    try:
+        for i, m in enumerate(re.finditer(rb'<<([^>]{0,500})>>\s*stream\r?\n', data, re.DOTALL)):
+            if i >= 80:
+                break
+            header = m.group(1)
+            start = m.end()
+            end = data.find(b'endstream', start)
+            if end == -1:
+                continue
+            raw = data[start:end].rstrip(b'\r\n')
+            filters = []
+            fm = re.search(rb'/Filter\s*(\[.*?\]|/\S+)', header, re.DOTALL)
+            if fm:
+                val = fm.group(1)
+                if val.startswith(b'['):
+                    filters = [x.decode('latin-1', errors='ignore') for x in re.findall(rb'/([A-Za-z0-9]+)', val)]
+                else:
+                    filters = [val.lstrip(b'/').decode('latin-1', errors='ignore')]
+            decoded = _pdf_decode_stream(raw, filters)
+            if decoded is None:
+                continue
+            if not decoded:
+                continue
+            # coba sebagai teks/pdf command stream
+            text = decoded.decode('latin-1', errors='ignore')
+            if text.strip():
+                yield f'pdf:stream:{i+1}', text
+    except Exception:
+        return
+
+
 def extract_from_pdf(data: bytes):
     """Extract text from PDF if pypdf/PyPDF2 is available."""
     reader_cls = None
@@ -91,15 +164,19 @@ def extract_from_pdf(data: bytes):
             from PyPDF2 import PdfReader  # type: ignore
             reader_cls = PdfReader
         except Exception:
-            return
-    try:
-        reader = reader_cls(io.BytesIO(data))
-        for i, page in enumerate(reader.pages[:50]):
-            text = page.extract_text() or ""
-            if text.strip():
-                yield f"pdf:page:{i + 1}", text
-    except Exception:
-        return
+            reader_cls = None
+    if reader_cls is not None:
+        try:
+            reader = reader_cls(io.BytesIO(data))
+            for i, page in enumerate(reader.pages[:50]):
+                text = page.extract_text() or ""
+                if text.strip():
+                    yield f"pdf:page:{i + 1}", text
+        except Exception:
+            pass
+    # Selalu coba decode stream mentah juga (menangkap teks tersembunyi/objek lain)
+    for item in extract_from_pdf_streams(data) or []:
+        yield item
 
 
 def extract_from_image_metadata(path: Path):

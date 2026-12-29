@@ -209,7 +209,8 @@ def _hinted_xor_b64(text: str, patterns, source: str, file_path: str, add_fn):
         import base64 as _b64
         for dec in (_b64.b64decode, _b64.urlsafe_b64decode):
             try:
-                padded = tok + '=' * (-len(tok) % 4)
+                s2 = tok.rstrip('=')
+                padded = s2 + '=' * (-len(s2) % 4)
                 raw = dec(padded, validate=False)
                 if not raw:
                     continue
@@ -252,6 +253,86 @@ def _hinted_xor_b64(text: str, patterns, source: str, file_path: str, add_fn):
         if len(decs) > 1:
             combined = ''.join(decs)
             enc_name = f"xor(0x{key:02x})+b64-combined"
+            for match in _find_in_text(combined, patterns, source, file_path, encoding=enc_name):
+                add_fn(match)
+
+
+def _assemble_partial_decodes(text: str, patterns, source: str, file_path: str, add_fn):
+    """Gabungkan potongan hasil decode (mis. base64 terpisah) yang membentuk flag utuh."""
+    import base64 as _b64
+
+    candidates = []
+    # ambil token yang mungkin base64/hex
+    for mm in re.finditer(r'(?<![A-Za-z0-9+/=_\-])([A-Za-z0-9+/=_\-]{12,400})(?![A-Za-z0-9+/=_\-])', text):
+        tok = mm.group(1)
+        # coba decode
+        decoded = None
+        # base64
+        if re.fullmatch(r'[A-Za-z0-9+/=_\-]+', tok):
+            for dec in (_b64.b64decode, _b64.urlsafe_b64decode):
+                try:
+                    s2 = tok.rstrip('=')
+                    padded = s2 + '=' * (-len(s2) % 4)
+                    raw = dec(padded, validate=False)
+                    txt = raw.decode('utf-8')
+                    if txt and all(c.isprintable() or c in '\n\r\t' for c in txt):
+                        decoded = ('base64', txt)
+                        break
+                except Exception:
+                    continue
+        if decoded is None:
+            # hex
+            s = tok.strip()
+            if re.fullmatch(r'[0-9a-fA-F]+', s) and len(s) % 2 == 0 and len(s) >= 12:
+                try:
+                    txt = bytes.fromhex(s).decode('utf-8')
+                    if txt.isprintable():
+                        decoded = ('hex', txt)
+                except Exception:
+                    pass
+        if decoded:
+            name, txt = decoded
+            # hanya simpan yang relevan: punya { atau } atau terlihat seperti potongan flag
+            if '{' in txt or '}' in txt or re.search(r'flag|ctf|lks', txt, re.I):
+                candidates.append((name, txt, tok))
+
+    # coba gabungkan token base64 mentah dulu lalu decode
+    raw_b64 = re.findall(r'(?<![A-Za-z0-9+/=_\-])([A-Za-z0-9+/=_\-]{8,400})(?![A-Za-z0-9+/=_\-])', text)
+    # filter yang terlihat seperti base64
+    b64_like = [t for t in raw_b64 if re.fullmatch(r'[A-Za-z0-9+/=\-_]{8,}', t) and (any(c.isdigit() for c in t) or '=' in t or any(c in t for c in '+/'))]
+    for i in range(len(b64_like)):
+        combined_raw = ''
+        for j in range(i, min(i + 6, len(b64_like))):
+            combined_raw += b64_like[j].rstrip('=')
+            if j == i:
+                continue
+            padded = combined_raw + '=' * (-len(combined_raw) % 4)
+            for dec in (_b64.b64decode, _b64.urlsafe_b64decode):
+                try:
+                    raw = dec(padded, validate=False)
+                    txt = raw.decode('utf-8', errors='ignore')
+                except Exception:
+                    continue
+                # scan langsung dengan pattern flag
+                found = False
+                for match in _find_in_text(txt, patterns, source, file_path, encoding='base64-combined'):
+                    add_fn(match)
+                    found = True
+                if found:
+                    break
+
+    # coba gabungkan berurutan (window) dari hasil decode individual
+    max_n = min(len(candidates), 60)
+    items = candidates[:max_n]
+    for i in range(len(items)):
+        combined = ''
+        names = []
+        for j in range(i, min(i + 6, len(items))):
+            names.append(items[j][0])
+            combined += items[j][1]
+            if j == i:
+                continue
+            enc_name = '+'.join(dict.fromkeys(names)) + '-combined'
             for match in _find_in_text(combined, patterns, source, file_path, encoding=enc_name):
                 add_fn(match)
 
@@ -420,6 +501,7 @@ def scan_target(
             token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
             # Hint-based decode (mis. X-Enc: xor-5a-b64 + token terpisah)
             _hinted_xor_b64(text, patterns, source, path_str, _add)
+            _assemble_partial_decodes(text, patterns, source, path_str, _add)
 
             for token in _interesting_tokens(text, max_tokens=token_limit):
                 for enc_name, decoded in decode_candidates(token):
@@ -608,6 +690,7 @@ def scan_bytes(
         token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
         # Hint-based decode (mis. X-Enc: xor-5a-b64 + token terpisah)
         _hinted_xor_b64(text, patterns, source, source_name, _add)
+        _assemble_partial_decodes(text, patterns, source, source_name, _add)
 
         token_limit = MAX_DECODE_TOKENS_PER_CHUNK_DEEP if deep else MAX_DECODE_TOKENS_PER_CHUNK
         for token in _interesting_tokens(text, max_tokens=token_limit):
